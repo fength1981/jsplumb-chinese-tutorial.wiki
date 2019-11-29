@@ -1,1 +1,346 @@
-Welcome to the jsplumb-chinese-tutorial wiki!
+import { Injectable } from '@angular/core';
+
+
+import { ReportTask } from '../common/model/report-task';
+
+
+//declare var jsPlumb:any;
+import { jsPlumb } from 'jsplumb';
+import { findSafariExecutable } from 'selenium-webdriver/safari';
+
+
+
+@Injectable({
+  providedIn: 'root'
+})
+export class JsPlumbService {
+
+  public _instance:any;
+  updateListener:Function;
+  w34Stroke = 'rgba(255, 0, 0, 1)';
+  w34HlStroke = 'rgba(180, 180, 200, 1)';
+  constructor() { }
+
+  public createConnection(sourceId:any,targetId:any){
+
+    var con1 = this._instance.connect({
+      connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+      source: sourceId,
+      target: targetId,
+      anchor: ['Right', 'Left'],
+      paintStyle: {stroke: '#456', strokeWidth: 4},
+      endpointStyle:{ gradient : {stops:[[0, this.w34Stroke], [1, this.w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+      hoverPaintStyle: { stroke: "orange" },
+      overlays: [
+        [ 'Arrow', { width:20, length:20, location:1, id:'arrow' } ]
+      ],
+      click: (conn)=> {
+        console.log('event[red - click] is called!');
+        console.log(conn);
+
+        return false;
+      },
+    });
+
+  }
+  public init(datas:any,connections:any) {
+    console.log('JsPlumbService.init() is called!');
+    var common = {
+      isSource: true,
+      isTarget: true,
+      // connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+      // endpointStyle:{ gradient : {stops:[[0, w34Stroke], [1, w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+       paintStyle: {stroke: '#456', strokeWidth: 4},
+      endpointStyle:{ gradient : {stops:[[0, this.w34Stroke], [1, this.w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+      // endpointHoverStyle: { fill: "orange" },
+      // hoverPaintStyle: { stroke: "orange" },
+      // connectorStyle: {
+      //   outlineStroke: 'green',
+      //   strokeWidth: 1
+      // },
+      // connectorHoverStyle: {
+      //   strokeWidth: 2
+      // },
+      connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+
+      // paintStyle: {stroke: '#456', strokeWidth: 4},
+      // endpointStyle:{ gradient : {stops:[[0, w34Stroke], [1, w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+       overlays: [
+         [ 'Arrow', { width:20, length:20, location:1, id:'arrow' } ]
+       ],
+    };
+    this._instance = jsPlumb.getInstance({
+      ConnectionsDetachable: false,
+      HoverPaintStyle: { stroke: "orange" },
+    });
+    // this._instance.importDefaults({
+    //   ConnectionsDetachable: false
+    // });
+    datas.forEach(m => {
+      var point = this._instance.addEndpoint(m.TaskId, {
+        anchors: ['Top'],
+        isSource: true,
+        isTarget: true,
+        connectorStyle: { stroke: '#456', strokeWidth: 4 },
+        connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+        maxConnections: -1,
+        connectorOverlays: [ [ 'Arrow', { location:1 } ] ],
+        hoverPaintStyle: { stroke: "orange" },
+        beforeDrop: (conn)=> {
+          console.log('event[red - beforeDrop] is called!');
+          console.log(conn);
+
+          return false;
+        },
+      });
+
+
+      console.log(this._instance.getAllConnections());
+      // this._instance.addEndpoint(m.TaskId, {
+      //   anchors: ['Top'],
+      //   isSource: true,
+      //   isTarget: true,
+      //   connectorStyle: { stroke: '#456', strokeWidth: 4 },
+      //   connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+      //   maxConnections: -1,
+      //   connectorOverlays: [ [ 'Arrow', { location:1 } ] ],
+      //   hoverPaintStyle: { stroke: "orange" },
+      // });
+      this._instance.draggable(m.TaskId);
+    });
+    connections.forEach(m => {
+      this.createConnection(m.Start,m.End);
+    });
+
+    // this._instance.bind('beforeDrop', function (info) {
+
+    //   var w34Stroke = 'rgba(255, 0, 0, 1)';
+    //   var w34HlStroke = 'rgba(180, 180, 200, 1)';
+    //   console.log("beforeDrop is called. sourceId:" + info.sourceId + ' targetId:' + info.targetId);
+    //   if  (info.sourceId != info.targetId){
+    //     var instance: any;
+    //     instance = jsPlumb.getInstance();
+    //     var con1 = instance.connect({
+    //       connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+    //       source: info.sourceId,
+    //       target: info.targetId,
+    //       anchor: ['Right', 'Left'],
+    //       paintStyle: {stroke: '#456', strokeWidth: 4},
+    //       endpointStyle:{ gradient : {stops:[[0, w34Stroke], [1, w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+    //       hoverPaintStyle: { stroke: "orange" },
+    //       overlays: [
+    //         [ 'Arrow', { width:20, length:20, location:1, id:'arrow' } ]
+    //       ],
+    //     });
+    //     var conns = instance.getAllConnections();
+    //     console.log(conns);
+
+    //   }
+    //   return false;
+    // });
+
+    var self = this;
+    this._instance.bind('contextmenu', function(component, originalEvent) {
+      console.log("contextmenu is called. ");
+      originalEvent.preventDefault();
+      var connid = component.id;
+      var conns = self._instance.getAllConnections();
+      console.log(conns);
+      console.log('contextmenu is called. ' + connid);
+      return false;
+      });
+
+      this._instance.bind("click", function(conn) {
+        var dashedType = {
+          paintStyle: {stroke: 'orange', strokeWidth: 7},
+        };
+        var option = {
+          options:'',
+          target: ''
+        };
+        //conn.setPaintStyle(dashedType);
+        console.log("click is called. ");
+      });
+
+
+     //this._instance.setZoom(0.5);
+
+    // this._instance = jsPlumb.getInstance({
+    //   Container:'canvas',
+    //   Anchor : [ "RightMiddle", "LeftMiddle" ],
+    //   ConnectionsDetachable: false,
+    // });
+  //   this._instance = jsPlumb.getInstance({
+  //     // DragOptions: { cursor: 'pointer', zIndex: 2000 },
+  //     // PaintStyle: { stroke: '#666' },
+  //     EndpointHoverStyle: { fill: "orange" },
+  //     HoverPaintStyle: { stroke: "orange" },
+  //     // Anchors: ["TopCenter", "TopCenter"],
+  //     // Container: "canvas",
+  //     // ConnectionsDetachable: false,
+  //     // ConnectionOverlays: [
+  //     //   ['Label', {
+  //     //     location: 0.4,
+  //     //     id: 'jsplumb-connection-label-id',
+  //     //     cssClass: 'jsplumb-connection-label-class'
+  //     //   }]
+  //     // ],
+  // });
+  //   let exampleDropOptions = {
+  //     tolerance: 'touch',
+  //     hoverClass: 'dropHover',
+  //     activeClass: 'dragActive'
+  //   };
+  //   let Endpoint1 = {
+  //     endpoint: ['Dot', { radius: 7 }],
+  //     paintStyle: { fill: '#456' },
+  //     isSource: true,
+  //     scope: 'jsPlumb_DefaultScope',
+  //     connectorStyle: { stroke: '#456', strokeWidth: 4 },
+  //     connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+  //     maxConnections: 99,
+  //     isTarget: true,
+  //     connectorOverlays: [ [ 'Arrow', { location:1 } ] ],
+  //     dropOptions: exampleDropOptions
+  //   };
+  //   let Endpoint2 = {
+  //     endpoint: ['Dot', { radius: 4 }],
+  //     paintStyle: { fill: '#456' },
+  //     isSource: true,
+  //     scope: 'jsPlumb_DefaultScope',
+  //     connectorStyle: { stroke: '#456', strokeWidth: 4 },
+  //     connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+  //     maxConnections: 99,
+  //     isTarget: true,
+  //     connectorOverlays: [ [ 'Arrow', { location:1 } ] ],
+  //     dropOptions: exampleDropOptions
+  //   };
+  //   datas.forEach(m => {
+  //     console.log("data:" + m.TaskId);
+  //     var endpoint = this._instance.addEndpoint(m.TaskId,{anchor:'Top'},Endpoint1);
+  //     endpoint.bind("click", function(endpoint) {
+  //       console.log("you clicked on ", endpoint);
+  //     });
+  //     this._instance.addEndpoint(m.TaskId,{anchor:'Right'}, Endpoint2);
+  //     this._instance.draggable(m.TaskId);
+  //   });
+
+  //    var w34Stroke = 'rgba(255, 0, 0, 1)';
+  //    var w34HlStroke = 'rgba(180, 180, 200, 1)';
+  //   var con1 = this._instance.connect({
+  //     connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+  //     source: datas[0].TaskId,
+  //     target: datas[1].TaskId,
+  //     anchor: ['Right', 'Left'],
+  //     paintStyle: {stroke: '#456', strokeWidth: 4},
+  //     endpointStyle:{ gradient : {stops:[[0, w34Stroke], [1, w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+  //     overlays: [
+  //       [ 'Arrow', { width:20, length:20, location:1, id:'arrow' } ],
+  //       ['Label', {label: 'XX', location: 0.5, cssClass: 'connectingConnectorLabel'}]
+  //     ],
+  //   });
+  //   con1.bind("click", function(conn) {
+  //     console.log("you clicked on ", conn);
+
+  //     datas[0].ScheduleDisplayName = datas[0].ScheduleDisplayName + '#';
+  // });
+
+  // this._instance.bind('connectionDetached', function(asda,originalEvent) {
+  //   console.log("connectionDetached is called." + asda.targetId);
+
+  //    // after detaching Connection manually:
+  //    // info.targetId === the source Element's jsPlumb DOM ID
+
+  //    // after programmatically cancelling a Connection:
+  //    // info.targetId === the source Endpoint's dragid DOM attribute
+  //  });
+
+
+
+  //   this._instance.bind("connection", function(asda,originalEvent) {
+  //     var connection = asda.connection;
+  //     console.log('connection is ok:' + connection.sourceId + ' ' + connection.targetId);
+  //     if (connection.sourceId == connection.targetId){
+  //       var option = {
+  //         target: connection.targetId
+  //       };
+  //       var connections_to_delete = this._instance.getConnections(option);
+  //       console.log('connection is delete:' + connections_to_delete);
+  //       for( let i=0 ; i < connections_to_delete.length; i++){
+  //         this._instance.deleteConnection(connections_to_delete[i]);
+  //       }
+  //       console.log('connection is delete:' + connection);
+  //     }
+
+  //   });
+
+  //   this._instance.connect({
+  //     connector: ['Flowchart', {stub: [212, 67], cornerRadius: 1, alwaysRespectStubs: true}],
+  //     source: datas[0].TaskId,
+  //     target: datas[2].TaskId,
+  //     anchor: ['Right', 'Left'],
+  //     paintStyle: {stroke: '#456', strokeWidth: 4},
+  //     endpointStyle:{ gradient : {stops:[[0, w34Stroke], [1, w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 },
+  //     overlays: [
+  //       [ 'Arrow', { width:20, length:20, location:1, id:'arrow' } ],
+  //       ['Label', {label: 'XX', location: 0.5, cssClass: 'connectingConnectorLabel'}]
+  //     ],
+  //   });
+  //    //connection was established let's add listener
+  //    let connects = this._instance.getAllConnections();
+  //    console.log('all connect.' + connects);
+
+    // var w34Stroke = 'rgba(50, 50, 200, 1)';
+    // var w34HlStroke = 'rgba(180, 180, 200, 1)';
+    // this._instance.connect( {
+    //   source:datas[0].TaskId,
+    //   target:datas[2].TaskId,
+    //   paintStyle: {stroke: '#456', strokeWidth: 4},
+    //   overlays: [
+    //     [ 'Arrow', { width:10, height:10, length:20, location:1, id:'arrow' } ]
+    //   ],
+    //   anchors:["Right", "Left"],
+    //   //endpointStyle:{ gradient : {stops:[[ 0, w34Stroke ], [ 1, w34HlStroke ]], offset:17.5, innerRadius:15 }, radius:35},
+    //   endpointStyle:{ gradient : {stops:[[0, w34Stroke], [1, w34HlStroke]], offset:'78%', innerRadius:'73%'}, radius:5 }
+    // });
+    // this._instance.setZoom(0.5);
+  }
+  public GetData(): any {
+
+
+    return "";
+  }
+
+  public initModel(reportTask:ReportTask): void{
+
+    console.log('JsPlumbService.initModel() is called!');
+
+    // draggable
+    // this._instance.draggable( reportTask.getElementId());
+    // this._instance.toggleDraggable( reportTask.getElementId());
+
+  }
+  public destroyModel(){
+
+    console.log('JsPlumbService.destroyModel() is called!');
+    this._instance.deleteEveryEndpoint();
+    this._instance.deleteEveryConnection();
+
+  }
+  public repaintEverything(): void{
+
+    //console.log('JsPlumbService.repaintEverything() is called!');
+    this._instance.repaintEverything();
+  }
+
+  public deleteAll(): void{
+    console.log('JsPlumbService.deleteAll() is called!');
+    this._instance.deleteEveryEndpoint();
+    this._instance.deleteEveryConnection();
+  }
+
+  public toggleDraggable(reportTask: ReportTask) {
+    console.log('JsPlumbService.toggleDraggable() is called!');
+    // this._instance.toggleDraggable( reportTask.getElementId() );
+  }
+}
